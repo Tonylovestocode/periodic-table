@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Elementa — An Interactive Periodic Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0d0b;
+    --bg-2: #15140f;
+    --surface: #1c1a14;
+    --ink: #f4ead5;
+    --ink-dim: #b8ad94;
+    --ink-muted: #6f6855;
+    --line: #2a2820;
+    --line-2: #3d3a2e;
+    --gold: #d4af37;
+    --gold-2: #b8932d;
+
+    --c-alkali:        #d97777;
+    --c-alkaline:      #e0995a;
+    --c-transition:    #d4b95a;
+    --c-post:          #9c9785;
+    --c-metalloid:     #95b665;
+    --c-nonmetal:      #5fb09a;
+    --c-halogen:       #6ba2d4;
+    --c-noble:         #b888d4;
+    --c-lanthanide:    #d47b9c;
+    --c-actinide:      #b56b8a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at top left, rgba(212, 175, 55, 0.04), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(184, 136, 212, 0.03), transparent 50%);
+    min-height: 100vh;
+  }
+
+  ::selection { background: var(--gold); color: var(--bg); }
+
+  /* ============ HEADER ============ */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.25rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    backdrop-filter: blur(20px);
+    background: rgba(14, 13, 11, 0.7);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+  .logo em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 400;
+  }
+
+  nav ul {
+    display: flex;
+    gap: 2.5rem;
+    list-style: none;
+  }
+  nav a {
+    color: var(--ink-dim);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+    position: relative;
+  }
+  nav a:hover { color: var(--gold); }
+  nav a::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 0;
+    width: 0; height: 1px;
+    background: var(--gold);
+    transition: width 0.3s;
+  }
+  nav a:hover::after { width: 100%; }
+
+  /* ============ HERO ============ */
+  .hero {
+    min-height: 100vh;
+    padding: 8rem 2.5rem 4rem;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 4rem;
+    align-items: center;
+    position: relative;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  .hero-text { position: relative; z-index: 2; }
+
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 2rem;
+  }
+  .hero-meta::before {
+    content: '';
+    width: 40px; height: 1px;
+    background: var(--gold);
+  }
+
+  .hero h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.5rem, 8vw, 7rem);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 500;
+  }
+  .hero h1 .small {
+    display: block;
+    font-size: 0.45em;
+    color: var(--ink-dim);
+    font-style: italic;
+    font-weight: 400;
+    margin-top: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  .hero p.lede {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.35rem;
+    line-height: 1.5;
+    color: var(--ink-dim);
+    font-style: italic;
+    margin-bottom: 2.5rem;
+    max-width: 32rem;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.5rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .stat-lbl {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-top: 0.5rem;
+  }
+
+  .hero-feature {
+    position: relative;
+    aspect-ratio: 1;
+    max-width: 480px;
+    margin-left: auto;
+  }
+
+  .feature-element {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 280px;
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #2a2419, #15140f);
+    border: 1px solid var(--gold-2);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5), inset 0 0 60px rgba(212, 175, 55, 0.05);
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+    50% { transform: translate(-50%, -50%) translateY(-12px); }
+  }
+
+  .fe-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+  }
+  .fe-symbol {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 6rem;
+    line-height: 1;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .fe-name {
+    font-size: 1.1rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.05em;
+  }
+  .fe-mass {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    margin-top: 0.25rem;
+  }
+
+  .feature-orbit {
+    position: absolute;
+    top: 50%; left: 50%;
+    border: 1px solid rgba(212, 175, 55, 0.15);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .orbit-1 { width: 360px; height: 360px; animation: spin 30s linear infinite; }
+  .orbit-2 { width: 440px; height: 440px; animation: spin 45s linear infinite reverse; }
+  @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+  .feature-orbit::before {
+    content: '';
+    position: absolute;
+    width: 8px; height: 8px;
+    background: var(--gold);
+    border-radius: 50%;
+    top: -4px; left: 50%;
+    transform: translateX(-50%);
+    box-shadow: 0 0 20px var(--gold);
+  }
+
+  /* ============ SECTION INTRO ============ */
+  .section-intro {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 6rem 2.5rem 3rem;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 4rem;
+    align-items: end;
+    border-top: 1px solid var(--line);
+  }
+
+  .section-intro .label {
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+  .section-intro h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .section-intro h2 em { font-style: italic; color: var(--gold); }
+
+  .section-intro p {
+    color: var(--ink-dim);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    max-width: 36rem;
+  }
+
+  /* ============ CONTROLS ============ */
+  .controls {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 2rem 2.5rem;
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .search-wrap {
+    flex: 1;
+    min-width: 240px;
+    position: relative;
+  }
+  .search-wrap::before {
+    content: '⌕';
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-muted);
+    font-size: 1.1rem;
+  }
+  #search {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--line-2);
+    color: var(--ink);
+    padding: 0.85rem 1rem 0.85rem 2.5rem;
+    font-family: inherit;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    transition: border-color 0.3s;
+  }
+  #search:focus { outline: none; border-color: var(--gold); }
+  #search::placeholder { color: var(--ink-muted); font-style: italic; }
+
+  .filter-group {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--line-2);
+    color: var(--ink-dim);
+    padding: 0.6rem 1rem;
+    font-family: inherit;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .filter-btn:hover { border-color: var(--gold); color: var(--ink); }
+  .filter-btn.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--bg);
+  }
+
+  /* ============ PERIODIC TABLE ============ */
+  .table-wrap {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1rem 2.5rem 4rem;
+    overflow-x: auto;
+  }
+
+  #ptable {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(58px, 1fr));
+    gap: 4px;
+    min-width: 1100px;
+  }
+
+  .cell {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    aspect-ratio: 1;
+    padding: 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cell::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--cat-color);
+    opacity: 0.7;
+    transition: height 0.3s;
+  }
+  .cell:hover {
+    transform: translateY(-3px);
+    border-color: var(--cat-color);
+    background: var(--bg-2);
+    z-index: 5;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .cell:hover::before { height: 4px; }
+
+  .cell.dim { opacity: 0.15; pointer-events: none; }
+  .cell.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 8px 24px rgba(212, 175, 55, 0.2);
+    transform: translateY(-3px);
+    z-index: 6;
+  }
+  .cell.selected::before { background: var(--gold); height: 4px; }
+
+  .cell-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    align-self: flex-start;
+  }
+  .cell-symbol {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1;
+    text-align: center;
+  }
+  .cell-name {
+    font-size: 0.6rem;
+    color: var(--ink-dim);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .placeholder-cell {
+    background: transparent;
+    border: 1px dashed var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--ink-muted);
+    aspect-ratio: 1;
+  }
+
+  .lanthanide-gap { grid-column: 1 / 19; height: 12px; }
+
+  /* ============ DETAIL PANEL ============ */
+  .detail-section {
+    border-top: 1px solid var(--line);
+    background: var(--bg-2);
+    padding: 5rem 2.5rem;
+  }
+  .detail-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 4rem;
+    align-items: start;
+  }
+
+  .detail-card {
+    background: linear-gradient(165deg, var(--surface), var(--bg));
+    border: 1px solid var(--line-2);
+    padding: 3rem 2.5rem;
+    position: relative;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .detail-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--cat-color, var(--gold));
+  }
+  .detail-card::after {
+    content: '';
+    position: absolute;
+    bottom: -100px; right: -100px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--cat-color, var(--gold)), transparent 70%);
+    opacity: 0.08;
+    pointer-events: none;
+  }
+
+  .detail-num-mass {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+  }
+  .detail-num { color: var(--cat-color, var(--gold)); }
+  .detail-mass { color: var(--ink-muted); }
+
+  .detail-symbol {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(5rem, 14vw, 9rem);
+    line-height: 0.9;
+    text-align: center;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .detail-card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-style: italic;
+    text-align: center;
+    color: var(--cat-color, var(--gold));
+  }
+
+  .detail-content h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.5rem;
+  }
+
+  .detail-category {
+    display: inline-block;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--cat-color, var(--gold));
+    border-bottom: 1px solid var(--cat-color, var(--gold));
+    padding-bottom: 0.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .detail-fact {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--ink-dim);
+    border-left: 2px solid var(--cat-color, var(--gold));
+    padding-left: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem 2.5rem;
+    border-top: 1px solid var(--line);
+    padding-top: 2rem;
+  }
+
+  .detail-item-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 0.4rem;
+  }
+  .detail-item-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+  .detail-item-value.serif {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+  }
+
+  /* ============ LEGEND ============ */
+  .legend-section {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 5rem 2.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .legend-section h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.5rem;
+    font-weight: 400;
+    margin-bottom: 3rem;
+  }
+  .legend-section h2 em { font-style: italic; color: var(--gold); }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+  }
+  .legend-item {
+    border-top: 2px solid var(--cat-color);
+    padding-top: 1rem;
+  }
+  .legend-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .legend-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  /* ============ FOOTER ============ */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 3rem 2.5rem;
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+  }
+  footer .ornament {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px) {
+    header { padding: 1rem 1.5rem; }
+    nav ul { gap: 1.25rem; }
+    nav a { font-size: 0.75rem; }
+    .hero {
+      grid-template-columns: 1fr;
+      padding: 7rem 1.5rem 3rem;
+      gap: 3rem;
+    }
+    .hero-feature { display: none; }
+    .hero-stats { gap: 1.5rem; flex-wrap: wrap; }
+    .section-intro {
+      grid-template-columns: 1fr;
+      padding: 4rem 1.5rem 2rem;
+    }
+    .controls, .table-wrap, .detail-section, .legend-section { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .detail-inner { grid-template-columns: 1fr; gap: 2rem; }
+    .detail-card { aspect-ratio: auto; padding: 2rem; }
+    .detail-symbol { font-size: 5rem; }
+    .detail-grid { grid-template-columns: 1fr; gap: 1rem; }
+  }
+
+  /* Scrollbar styling for the periodic table */
+  .table-wrap::-webkit-scrollbar { height: 8px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--bg); }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--line-2); }
+  .table-wrap::-webkit-scrollbar-thumb:hover { background: var(--gold-2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Element<em>a</em></div>
+  <nav>
+    <ul>
+      <li><a href="#table">The Table</a></li>
+      <li><a href="#detail">Detail</a></li>
+      <li><a href="#categories">Categories</a></li>
+    </ul>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-text">
+    <div class="hero-meta">A Visual Field Guide</div>
+    <h1>The <em>Periodic</em><br>Table of the<br>Elements
+      <span class="small">— in one hundred and eighteen movements</span>
+    </h1>
+    <p class="lede">From hydrogen, the lightest whisper, to oganesson, the heaviest fleeting echo — every element ever known, observed, or made.</p>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num">118</div>
+        <div class="stat-lbl">Elements</div>
+      </div>
+      <div>
+        <div class="stat-num">7</div>
+        <div class="stat-lbl">Periods</div>
+      </div>
+      <div>
+        <div class="stat-num">18</div>
+        <div class="stat-lbl">Groups</div>
+      </div>
+      <div>
+        <div class="stat-num">10</div>
+        <div class="stat-lbl">Categories</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-feature">
+    <div class="feature-orbit orbit-2"></div>
+    <div class="feature-orbit orbit-1"></div>
+    <div class="feature-element">
+      <div class="fe-num">79</div>
+      <div style="text-align: center;">
+        <div class="fe-symbol">Au</div>
+        <div class="fe-name">Aurum</div>
+        <div class="fe-mass">196.97 u</div>
+      </div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--ink-muted); text-align: right;">[Xe] 4f¹⁴ 5d¹⁰ 6s¹</div>
+    </div>
+  </div>
+</section>
+
+<section id="table" class="section-intro">
+  <div>
+    <div class="label">Chapter I</div>
+    <h2>Browse <em>by element</em></h2>
+  </div>
+  <p>Search by name, symbol, or atomic number. Filter by category to isolate one family at a time. Click any cell to summon its full record below.</p>
+</section>
+
+<div class="controls">
+  <div class="search-wrap">
+    <input type="text" id="search" placeholder="Search by name, symbol, or atomic number…" />
+  </div>
+  <div class="filter-group" id="filters">
+    <button class="filter-btn active" data-cat="all">All</button>
+    <button class="filter-btn" data-cat="alkali-metal">Alkali</button>
+    <button class="filter-btn" data-cat="alkaline-earth">Alkaline</button>
+    <button class="filter-btn" data-cat="transition-metal">Transition</button>
+    <button class="filter-btn" data-cat="post-transition">Post-trans</button>
+    <button class="filter-btn" data-cat="metalloid">Metalloid</button>
+    <button class="filter-btn" data-cat="nonmetal">Nonmetal</button>
+    <button class="filter-btn" data-cat="halogen">Halogen</button>
+    <button class="filter-btn" data-cat="noble-gas">Noble</button>
+    <button class="filter-btn" data-cat="lanthanide">Lanthanide</button>
+    <button class="filter-btn" data-cat="actinide">Actinide</button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <div id="ptable"></div>
+</div>
+
+<section id="detail" class="detail-section">
+  <div class="detail-inner" id="detail-inner"></div>
+</section>
+
+<section id="categories" class="legend-section">
+  <h2>The <em>ten families</em></h2>
+  <div class="legend-grid" id="legend"></div>
+</section>
+
+<footer>
+  <div class="ornament">❦</div>
+  <div>Elementa · A reference for the curious</div>
+  <div style="margin-top: 0.5rem; font-size: 0.75rem;">Data compiled from public scientific sources.</div>
+</footer>
+
+<script>
+const elements = [
+  {n:1,s:"H",name:"Hydrogen",mass:1.008,c:"nonmetal",p:1,g:1,cfg:"1s¹",mp:-259.16,bp:-252.87,d:0.00009,en:2.20,disc:"Henry Cavendish, 1766",fact:"The most abundant element in the universe, making up about 75% of all normal matter."},
+  {n:2,s:"He",name:"Helium",mass:4.0026,c:"noble-gas",p:1,g:18,cfg:"1s²",mp:-272.2,bp:-268.93,d:0.000178,en:null,disc:"Pierre Janssen, 1868",fact:"First detected on the Sun before it was found on Earth."},
+  {n:3,s:"Li",name:"Lithium",mass:6.94,c:"alkali-metal",p:2,g:1,cfg:"[He] 2s¹",mp:180.5,bp:1342,d:0.534,en:0.98,disc:"Johan Arfwedson, 1817",fact:"The lightest metal and least dense solid element. Used in rechargeable batteries."},
+  {n:4,s:"Be",name:"Beryllium",mass:9.0122,c:"alkaline-earth",p:2,g:2,cfg:"[He] 2s²",mp:1287,bp:2469,d:1.85,en:1.57,disc:"Louis Vauquelin, 1798",fact:"Transparent to X-rays, used as windows in X-ray equipment."},
+  {n:5,s:"B",name:"Boron",mass:10.81,c:"metalloid",p:2,g:13,cfg:"[He] 2s² 2p¹",mp:2076,bp:3927,d:2.34,en:2.04,disc:"Joseph Louis Gay-Lussac, 1808",fact:"Boron compounds give a green flame and are used in fireworks."},
+  {n:6,s:"C",name:"Carbon",mass:12.011,c:"nonmetal",p:2,g:14,cfg:"[He] 2s² 2p²",mp:3550,bp:4027,d:2.267,en:2.55,disc:"Known since ancient times",fact:"The basis of all known life. Forms more compounds than any other element except hydrogen."},
+  {n:7,s:"N",name:"Nitrogen",mass:14.007,c:"nonmetal",p:2,g:15,cfg:"[He] 2s² 2p³",mp:-210,bp:-195.79,d:0.001251,en:3.04,disc:"Daniel Rutherford, 1772",fact:"Makes up 78% of Earth's atmosphere."},
+  {n:8,s:"O",name:"Oxygen",mass:15.999,c:"nonmetal",p:2,g:16,cfg:"[He] 2s² 2p⁴",mp:-218.79,bp:-182.95,d:0.001429,en:3.44,disc:"Carl Wilhelm Scheele, 1771",fact:"Essential for respiration in most living organisms."},
+  {n:9,s:"F",name:"Fluorine",mass:18.998,c:"halogen",p:2,g:17,cfg:"[He] 2s² 2p⁵",mp:-219.67,bp:-188.11,d:0.001696,en:3.98,disc:"Henri Moissan, 1886",fact:"The most electronegative and reactive element."},
+  {n:10,s:"Ne",name:"Neon",mass:20.180,c:"noble-gas",p:2,g:18,cfg:"[He] 2s² 2p⁶",mp:-248.59,bp:-246.05,d:0.0009,en:null,disc:"William Ramsay, 1898",fact:"Glows reddish-orange in discharge tubes, famous for neon signs."},
+  {n:11,s:"Na",name:"Sodium",mass:22.990,c:"alkali-metal",p:3,g:1,cfg:"[Ne] 3s¹",mp:97.79,bp:883,d:0.971,en:0.93,disc:"Humphry Davy, 1807",fact:"Soft enough to cut with a knife, reacts violently with water."},
+  {n:12,s:"Mg",name:"Magnesium",mass:24.305,c:"alkaline-earth",p:3,g:2,cfg:"[Ne] 3s²",mp:650,bp:1090,d:1.738,en:1.31,disc:"Joseph Black, 1755",fact:"Burns with a brilliant white flame, used in flares and fireworks."},
+  {n:13,s:"Al",name:"Aluminum",mass:26.982,c:"post-transition",p:3,g:13,cfg:"[Ne] 3s² 3p¹",mp:660.32,bp:2470,d:2.70,en:1.61,disc:"Hans Christian Ørsted, 1825",fact:"The most abundant metal in Earth's crust."},
+  {n:14,s:"Si",name:"Silicon",mass:28.085,c:"metalloid",p:3,g:14,cfg:"[Ne] 3s² 3p²",mp:1414,bp:3265,d:2.3296,en:1.90,disc:"Jöns Jacob Berzelius, 1824",fact:"The foundation of modern electronics and computer chips."},
+  {n:15,s:"P",name:"Phosphorus",mass:30.974,c:"nonmetal",p:3,g:15,cfg:"[Ne] 3s² 3p³",mp:44.15,bp:280.5,d:1.82,en:2.19,disc:"Hennig Brand, 1669",fact:"White phosphorus glows in the dark — the name means 'light bearer'."},
+  {n:16,s:"S",name:"Sulfur",mass:32.06,c:"nonmetal",p:3,g:16,cfg:"[Ne] 3s² 3p⁴",mp:115.21,bp:444.61,d:2.067,en:2.58,disc:"Known since ancient times",fact:"Known as 'brimstone' in ancient texts. Essential to life."},
+  {n:17,s:"Cl",name:"Chlorine",mass:35.45,c:"halogen",p:3,g:17,cfg:"[Ne] 3s² 3p⁵",mp:-101.5,bp:-34.04,d:0.003214,en:3.16,disc:"Carl Wilhelm Scheele, 1774",fact:"Used to disinfect water and make PVC plastic."},
+  {n:18,s:"Ar",name:"Argon",mass:39.948,c:"noble-gas",p:3,g:18,cfg:"[Ne] 3s² 3p⁶",mp:-189.34,bp:-185.85,d:0.001784,en:null,disc:"Lord Rayleigh & William Ramsay, 1894",fact:"Used to fill incandescent light bulbs to prevent filament oxidation."},
+  {n:19,s:"K",name:"Potassium",mass:39.098,c:"alkali-metal",p:4,g:1,cfg:"[Ar] 4s¹",mp:63.5,bp:759,d:0.862,en:0.82,disc:"Humphry Davy, 1807",fact:"Essential for nerve function and plant growth — bananas contain it."},
+  {n:20,s:"Ca",name:"Calcium",mass:40.078,c:"alkaline-earth",p:4,g:2,cfg:"[Ar] 4s²",mp:842,bp:1484,d:1.54,en:1.00,disc:"Humphry Davy, 1808",fact:"Essential for bones, teeth, and shells."},
+  {n:21,s:"Sc",name:"Scandium",mass:44.956,c:"transition-metal",p:4,g:3,cfg:"[Ar] 3d¹ 4s²",mp:1541,bp:2836,d:2.989,en:1.36,disc:"Lars Fredrik Nilson, 1879",fact:"Added to aluminum alloys for aerospace and bicycle frames."},
+  {n:22,s:"Ti",name:"Titanium",mass:47.867,c:"transition-metal",p:4,g:4,cfg:"[Ar] 3d² 4s²",mp:1668,bp:3287,d:4.54,en:1.54,disc:"William Gregor, 1791",fact:"As strong as steel but 45% lighter. Used in aircraft and implants."},
+  {n:23,s:"V",name:"Vanadium",mass:50.942,c:"transition-metal",p:4,g:5,cfg:"[Ar] 3d³ 4s²",mp:1910,bp:3407,d:6.11,en:1.63,disc:"Andrés Manuel del Río, 1801",fact:"Named after Vanadis, the Norse goddess of beauty, for its colorful compounds."},
+  {n:24,s:"Cr",name:"Chromium",mass:51.996,c:"transition-metal",p:4,g:6,cfg:"[Ar] 3d⁵ 4s¹",mp:1907,bp:2671,d:7.15,en:1.66,disc:"Louis Vauquelin, 1797",fact:"Gives stainless steel its corrosion resistance and shiny finish."},
+  {n:25,s:"Mn",name:"Manganese",mass:54.938,c:"transition-metal",p:4,g:7,cfg:"[Ar] 3d⁵ 4s²",mp:1246,bp:2061,d:7.21,en:1.55,disc:"Johan Gottlieb Gahn, 1774",fact:"Essential for steel production. Found in deep-sea nodules."},
+  {n:26,s:"Fe",name:"Iron",mass:55.845,c:"transition-metal",p:4,g:8,cfg:"[Ar] 3d⁶ 4s²",mp:1538,bp:2861,d:7.874,en:1.83,disc:"Known since ancient times",fact:"Earth's core is mostly iron. It gives blood its red color."},
+  {n:27,s:"Co",name:"Cobalt",mass:58.933,c:"transition-metal",p:4,g:9,cfg:"[Ar] 3d⁷ 4s²",mp:1495,bp:2927,d:8.86,en:1.88,disc:"Georg Brandt, 1735",fact:"Cobalt blue has been used in glass and ceramics for thousands of years."},
+  {n:28,s:"Ni",name:"Nickel",mass:58.693,c:"transition-metal",p:4,g:10,cfg:"[Ar] 3d⁸ 4s²",mp:1455,bp:2913,d:8.912,en:1.91,disc:"Axel Fredrik Cronstedt, 1751",fact:"Used in coins, magnets, and rechargeable batteries."},
+  {n:29,s:"Cu",name:"Copper",mass:63.546,c:"transition-metal",p:4,g:11,cfg:"[Ar] 3d¹⁰ 4s¹",mp:1084.62,bp:2562,d:8.96,en:1.90,disc:"Known since ancient times",fact:"One of the few metals naturally found in pure form. Excellent conductor."},
+  {n:30,s:"Zn",name:"Zinc",mass:65.38,c:"transition-metal",p:4,g:12,cfg:"[Ar] 3d¹⁰ 4s²",mp:419.53,bp:907,d:7.134,en:1.65,disc:"Andreas Marggraf, 1746",fact:"Galvanized steel is coated with zinc to prevent rusting."},
+  {n:31,s:"Ga",name:"Gallium",mass:69.723,c:"post-transition",p:4,g:13,cfg:"[Ar] 3d¹⁰ 4s² 4p¹",mp:29.76,bp:2204,d:5.907,en:1.81,disc:"Paul Émile Lecoq de Boisbaudran, 1875",fact:"Melts in your hand — its melting point is just below body temperature."},
+  {n:32,s:"Ge",name:"Germanium",mass:72.630,c:"metalloid",p:4,g:14,cfg:"[Ar] 3d¹⁰ 4s² 4p²",mp:938.25,bp:2833,d:5.323,en:2.01,disc:"Clemens Winkler, 1886",fact:"Used in early transistors before silicon took over."},
+  {n:33,s:"As",name:"Arsenic",mass:74.922,c:"metalloid",p:4,g:15,cfg:"[Ar] 3d¹⁰ 4s² 4p³",mp:817,bp:614,d:5.776,en:2.18,disc:"Albertus Magnus, 1250",fact:"Famous as a poison, but also used in semiconductors and pesticides."},
+  {n:34,s:"Se",name:"Selenium",mass:78.971,c:"nonmetal",p:4,g:16,cfg:"[Ar] 3d¹⁰ 4s² 4p⁴",mp:221,bp:685,d:4.809,en:2.55,disc:"Jöns Jacob Berzelius, 1817",fact:"Essential trace mineral. Brazil nuts are an extremely rich source."},
+  {n:35,s:"Br",name:"Bromine",mass:79.904,c:"halogen",p:4,g:17,cfg:"[Ar] 3d¹⁰ 4s² 4p⁵",mp:-7.2,bp:58.8,d:3.122,en:2.96,disc:"Antoine Jérôme Balard, 1826",fact:"One of only two elements liquid at room temperature."},
+  {n:36,s:"Kr",name:"Krypton",mass:83.798,c:"noble-gas",p:4,g:18,cfg:"[Ar] 3d¹⁰ 4s² 4p⁶",mp:-157.36,bp:-153.22,d:0.003733,en:3.00,disc:"William Ramsay, 1898",fact:"Used in high-performance light bulbs and flash photography."},
+  {n:37,s:"Rb",name:"Rubidium",mass:85.468,c:"alkali-metal",p:5,g:1,cfg:"[Kr] 5s¹",mp:39.31,bp:688,d:1.532,en:0.82,disc:"Robert Bunsen & Gustav Kirchhoff, 1861",fact:"Spontaneously ignites in air. Used in atomic clocks."},
+  {n:38,s:"Sr",name:"Strontium",mass:87.62,c:"alkaline-earth",p:5,g:2,cfg:"[Kr] 5s²",mp:777,bp:1382,d:2.64,en:0.95,disc:"William Cruickshank, 1787",fact:"Gives fireworks their bright red color."},
+  {n:39,s:"Y",name:"Yttrium",mass:88.906,c:"transition-metal",p:5,g:3,cfg:"[Kr] 4d¹ 5s²",mp:1526,bp:3336,d:4.469,en:1.22,disc:"Johan Gadolin, 1794",fact:"Used in red phosphors for old TV screens and LED bulbs."},
+  {n:40,s:"Zr",name:"Zirconium",mass:91.224,c:"transition-metal",p:5,g:4,cfg:"[Kr] 4d² 5s²",mp:1855,bp:4409,d:6.506,en:1.33,disc:"Martin Heinrich Klaproth, 1789",fact:"Cubic zirconia is a popular diamond simulant."},
+  {n:41,s:"Nb",name:"Niobium",mass:92.906,c:"transition-metal",p:5,g:5,cfg:"[Kr] 4d⁴ 5s¹",mp:2477,bp:4744,d:8.57,en:1.6,disc:"Charles Hatchett, 1801",fact:"Used in superconducting magnets for MRI machines."},
+  {n:42,s:"Mo",name:"Molybdenum",mass:95.95,c:"transition-metal",p:5,g:6,cfg:"[Kr] 4d⁵ 5s¹",mp:2623,bp:4639,d:10.22,en:2.16,disc:"Carl Wilhelm Scheele, 1778",fact:"Strengthens steel alloys for armor, aircraft parts, and tools."},
+  {n:43,s:"Tc",name:"Technetium",mass:98,c:"transition-metal",p:5,g:7,cfg:"[Kr] 4d⁵ 5s²",mp:2157,bp:4265,d:11.5,en:1.9,disc:"Carlo Perrier & Emilio Segrè, 1937",fact:"The first artificially produced element. All isotopes are radioactive."},
+  {n:44,s:"Ru",name:"Ruthenium",mass:101.07,c:"transition-metal",p:5,g:8,cfg:"[Kr] 4d⁷ 5s¹",mp:2334,bp:4150,d:12.37,en:2.2,disc:"Karl Ernst Claus, 1844",fact:"Used to harden platinum and palladium alloys."},
+  {n:45,s:"Rh",name:"Rhodium",mass:102.91,c:"transition-metal",p:5,g:9,cfg:"[Kr] 4d⁸ 5s¹",mp:1964,bp:3695,d:12.41,en:2.28,disc:"William Hyde Wollaston, 1803",fact:"One of the rarest and most expensive precious metals."},
+  {n:46,s:"Pd",name:"Palladium",mass:106.42,c:"transition-metal",p:5,g:10,cfg:"[Kr] 4d¹⁰",mp:1554.9,bp:2963,d:12.02,en:2.20,disc:"William Hyde Wollaston, 1803",fact:"Can absorb 900 times its own volume of hydrogen."},
+  {n:47,s:"Ag",name:"Silver",mass:107.87,c:"transition-metal",p:5,g:11,cfg:"[Kr] 4d¹⁰ 5s¹",mp:961.78,bp:2162,d:10.501,en:1.93,disc:"Known since ancient times",fact:"The best conductor of electricity and heat of all metals."},
+  {n:48,s:"Cd",name:"Cadmium",mass:112.41,c:"transition-metal",p:5,g:12,cfg:"[Kr] 4d¹⁰ 5s²",mp:321.07,bp:767,d:8.69,en:1.69,disc:"Friedrich Stromeyer, 1817",fact:"Highly toxic. Used in rechargeable Ni-Cd batteries."},
+  {n:49,s:"In",name:"Indium",mass:114.82,c:"post-transition",p:5,g:13,cfg:"[Kr] 4d¹⁰ 5s² 5p¹",mp:156.6,bp:2072,d:7.31,en:1.78,disc:"Ferdinand Reich, 1863",fact:"Used in touchscreens as indium tin oxide (ITO)."},
+  {n:50,s:"Sn",name:"Tin",mass:118.71,c:"post-transition",p:5,g:14,cfg:"[Kr] 4d¹⁰ 5s² 5p²",mp:231.93,bp:2602,d:7.287,en:1.96,disc:"Known since ancient times",fact:"Combined with copper to make bronze, defining the Bronze Age."},
+  {n:51,s:"Sb",name:"Antimony",mass:121.76,c:"metalloid",p:5,g:15,cfg:"[Kr] 4d¹⁰ 5s² 5p³",mp:630.63,bp:1587,d:6.685,en:2.05,disc:"Known since ancient times",fact:"Used as a flame retardant in plastics and textiles."},
+  {n:52,s:"Te",name:"Tellurium",mass:127.60,c:"metalloid",p:5,g:16,cfg:"[Kr] 4d¹⁰ 5s² 5p⁴",mp:449.51,bp:988,d:6.232,en:2.1,disc:"Franz-Joseph Müller, 1782",fact:"Rarer than gold in Earth's crust."},
+  {n:53,s:"I",name:"Iodine",mass:126.90,c:"halogen",p:5,g:17,cfg:"[Kr] 4d¹⁰ 5s² 5p⁵",mp:113.7,bp:184.3,d:4.93,en:2.66,disc:"Bernard Courtois, 1811",fact:"Essential for thyroid function. Sublimates from solid to purple vapor."},
+  {n:54,s:"Xe",name:"Xenon",mass:131.29,c:"noble-gas",p:5,g:18,cfg:"[Kr] 4d¹⁰ 5s² 5p⁶",mp:-111.8,bp:-108.1,d:0.005887,en:2.6,disc:"William Ramsay, 1898",fact:"Used in car headlights and ion thrusters for spacecraft."},
+  {n:55,s:"Cs",name:"Cesium",mass:132.91,c:"alkali-metal",p:6,g:1,cfg:"[Xe] 6s¹",mp:28.44,bp:671,d:1.873,en:0.79,disc:"Robert Bunsen & Gustav Kirchhoff, 1860",fact:"Defines the second — atomic clocks count its oscillations."},
+  {n:56,s:"Ba",name:"Barium",mass:137.33,c:"alkaline-earth",p:6,g:2,cfg:"[Xe] 6s²",mp:727,bp:1845,d:3.62,en:0.89,disc:"Humphry Davy, 1808",fact:"Used as a contrast agent in X-ray imaging of the digestive system."},
+  {n:57,s:"La",name:"Lanthanum",mass:138.91,c:"lanthanide",p:6,g:3,cfg:"[Xe] 5d¹ 6s²",mp:920,bp:3464,d:6.145,en:1.10,disc:"Carl Gustaf Mosander, 1839",fact:"Used in camera lenses for high refractive index."},
+  {n:58,s:"Ce",name:"Cerium",mass:140.12,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f¹ 5d¹ 6s²",mp:795,bp:3443,d:6.770,en:1.12,disc:"Jöns Jacob Berzelius, 1803",fact:"The most abundant rare earth element. Used in catalytic converters."},
+  {n:59,s:"Pr",name:"Praseodymium",mass:140.91,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f³ 6s²",mp:935,bp:3520,d:6.773,en:1.13,disc:"Carl Auer von Welsbach, 1885",fact:"Gives glass a yellow-green color and protects welders' goggles."},
+  {n:60,s:"Nd",name:"Neodymium",mass:144.24,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f⁴ 6s²",mp:1024,bp:3074,d:7.007,en:1.14,disc:"Carl Auer von Welsbach, 1885",fact:"Makes the strongest permanent magnets known."},
+  {n:61,s:"Pm",name:"Promethium",mass:145,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f⁵ 6s²",mp:1042,bp:3000,d:7.26,en:null,disc:"Jacob A. Marinsky, 1945",fact:"All isotopes are radioactive. Named after the Greek titan Prometheus."},
+  {n:62,s:"Sm",name:"Samarium",mass:150.36,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f⁶ 6s²",mp:1072,bp:1794,d:7.52,en:1.17,disc:"Paul Émile Lecoq de Boisbaudran, 1879",fact:"Used in headphones and guitar pickups for its strong magnetism."},
+  {n:63,s:"Eu",name:"Europium",mass:151.96,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f⁷ 6s²",mp:822,bp:1529,d:5.243,en:null,disc:"Eugène-Anatole Demarçay, 1901",fact:"Provides the red color in TV and computer screens."},
+  {n:64,s:"Gd",name:"Gadolinium",mass:157.25,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f⁷ 5d¹ 6s²",mp:1313,bp:3273,d:7.895,en:1.20,disc:"Jean Charles Galissard de Marignac, 1880",fact:"Used as a contrast agent in MRI scans."},
+  {n:65,s:"Tb",name:"Terbium",mass:158.93,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f⁹ 6s²",mp:1359,bp:3230,d:8.229,en:null,disc:"Carl Gustaf Mosander, 1843",fact:"Provides the green color in fluorescent lamps and TV tubes."},
+  {n:66,s:"Dy",name:"Dysprosium",mass:162.50,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f¹⁰ 6s²",mp:1412,bp:2567,d:8.55,en:1.22,disc:"Paul Émile Lecoq de Boisbaudran, 1886",fact:"Critical for electric vehicle motors and wind turbines."},
+  {n:67,s:"Ho",name:"Holmium",mass:164.93,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f¹¹ 6s²",mp:1474,bp:2700,d:8.795,en:1.23,disc:"Per Teodor Cleve, 1878",fact:"Has the highest magnetic strength of any element."},
+  {n:68,s:"Er",name:"Erbium",mass:167.26,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f¹² 6s²",mp:1529,bp:2868,d:9.066,en:1.24,disc:"Carl Gustaf Mosander, 1843",fact:"Used to amplify light signals in fiber optic cables."},
+  {n:69,s:"Tm",name:"Thulium",mass:168.93,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f¹³ 6s²",mp:1545,bp:1950,d:9.321,en:1.25,disc:"Per Teodor Cleve, 1879",fact:"The least abundant naturally occurring lanthanide."},
+  {n:70,s:"Yb",name:"Ytterbium",mass:173.05,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f¹⁴ 6s²",mp:824,bp:1196,d:6.965,en:null,disc:"Jean Charles Galissard de Marignac, 1878",fact:"Used in some of the most accurate atomic clocks ever made."},
+  {n:71,s:"Lu",name:"Lutetium",mass:174.97,c:"lanthanide",p:6,g:3,cfg:"[Xe] 4f¹⁴ 5d¹ 6s²",mp:1663,bp:3402,d:9.84,en:1.27,disc:"Georges Urbain, 1907",fact:"One of the rarest and most expensive rare earth elements."},
+  {n:72,s:"Hf",name:"Hafnium",mass:178.49,c:"transition-metal",p:6,g:4,cfg:"[Xe] 4f¹⁴ 5d² 6s²",mp:2233,bp:4603,d:13.31,en:1.3,disc:"Dirk Coster & George de Hevesy, 1923",fact:"Used in control rods for nuclear reactors."},
+  {n:73,s:"Ta",name:"Tantalum",mass:180.95,c:"transition-metal",p:6,g:5,cfg:"[Xe] 4f¹⁴ 5d³ 6s²",mp:3017,bp:5458,d:16.654,en:1.5,disc:"Anders Gustaf Ekeberg, 1802",fact:"Used in capacitors found in nearly every smartphone."},
+  {n:74,s:"W",name:"Tungsten",mass:183.84,c:"transition-metal",p:6,g:6,cfg:"[Xe] 4f¹⁴ 5d⁴ 6s²",mp:3422,bp:5555,d:19.25,en:2.36,disc:"Juan José & Fausto Elhuyar, 1783",fact:"Has the highest melting point of any pure metal."},
+  {n:75,s:"Re",name:"Rhenium",mass:186.21,c:"transition-metal",p:6,g:7,cfg:"[Xe] 4f¹⁴ 5d⁵ 6s²",mp:3186,bp:5596,d:21.02,en:1.9,disc:"Walter Noddack, 1925",fact:"One of the rarest elements. Used in jet engine alloys."},
+  {n:76,s:"Os",name:"Osmium",mass:190.23,c:"transition-metal",p:6,g:8,cfg:"[Xe] 4f¹⁴ 5d⁶ 6s²",mp:3033,bp:5012,d:22.59,en:2.2,disc:"Smithson Tennant, 1803",fact:"The densest naturally occurring element."},
+  {n:77,s:"Ir",name:"Iridium",mass:192.22,c:"transition-metal",p:6,g:9,cfg:"[Xe] 4f¹⁴ 5d⁷ 6s²",mp:2466,bp:4428,d:22.56,en:2.20,disc:"Smithson Tennant, 1803",fact:"Anomalously high levels in the K-Pg boundary suggest the asteroid that killed dinosaurs."},
+  {n:78,s:"Pt",name:"Platinum",mass:195.08,c:"transition-metal",p:6,g:10,cfg:"[Xe] 4f¹⁴ 5d⁹ 6s¹",mp:1768.3,bp:3825,d:21.45,en:2.28,disc:"Antonio de Ulloa, 1735",fact:"Used in catalytic converters, jewelry, and the international kilogram standard."},
+  {n:79,s:"Au",name:"Gold",mass:196.97,c:"transition-metal",p:6,g:11,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s¹",mp:1064.18,bp:2856,d:19.282,en:2.54,disc:"Known since ancient times",fact:"So malleable that one gram can be hammered into a sheet covering one square meter."},
+  {n:80,s:"Hg",name:"Mercury",mass:200.59,c:"transition-metal",p:6,g:12,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s²",mp:-38.83,bp:356.73,d:13.5336,en:2.00,disc:"Known since ancient times",fact:"The only metal liquid at room temperature."},
+  {n:81,s:"Tl",name:"Thallium",mass:204.38,c:"post-transition",p:6,g:13,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹",mp:304,bp:1473,d:11.85,en:1.62,disc:"William Crookes, 1861",fact:"Highly toxic. Once used as rat poison and in some Agatha Christie novels."},
+  {n:82,s:"Pb",name:"Lead",mass:207.2,c:"post-transition",p:6,g:14,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²",mp:327.46,bp:1749,d:11.342,en:2.33,disc:"Known since ancient times",fact:"Used in radiation shielding due to its density and high atomic number."},
+  {n:83,s:"Bi",name:"Bismuth",mass:208.98,c:"post-transition",p:6,g:15,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³",mp:271.4,bp:1564,d:9.807,en:2.02,disc:"Claude François Geoffroy, 1753",fact:"Forms beautiful iridescent rainbow crystals. Used in Pepto-Bismol."},
+  {n:84,s:"Po",name:"Polonium",mass:209,c:"post-transition",p:6,g:16,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴",mp:254,bp:962,d:9.32,en:2.0,disc:"Marie & Pierre Curie, 1898",fact:"Named after Marie Curie's homeland Poland. Extremely radioactive."},
+  {n:85,s:"At",name:"Astatine",mass:210,c:"halogen",p:6,g:17,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵",mp:302,bp:337,d:7,en:2.2,disc:"Dale R. Corson, 1940",fact:"The rarest naturally occurring element. Less than 30 grams exist on Earth at any time."},
+  {n:86,s:"Rn",name:"Radon",mass:222,c:"noble-gas",p:6,g:18,cfg:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶",mp:-71,bp:-61.7,d:0.00973,en:2.2,disc:"Friedrich Ernst Dorn, 1900",fact:"Radioactive gas. A leading cause of lung cancer in non-smokers."},
+  {n:87,s:"Fr",name:"Francium",mass:223,c:"alkali-metal",p:7,g:1,cfg:"[Rn] 7s¹",mp:27,bp:677,d:1.87,en:0.7,disc:"Marguerite Perey, 1939",fact:"One of the rarest elements. Only about 30g exists in Earth's crust at any moment."},
+  {n:88,s:"Ra",name:"Radium",mass:226,c:"alkaline-earth",p:7,g:2,cfg:"[Rn] 7s²",mp:700,bp:1737,d:5.5,en:0.9,disc:"Marie & Pierre Curie, 1898",fact:"Glows in the dark. Once used in watch dials, with tragic health consequences."},
+  {n:89,s:"Ac",name:"Actinium",mass:227,c:"actinide",p:7,g:3,cfg:"[Rn] 6d¹ 7s²",mp:1051,bp:3198,d:10,en:1.1,disc:"André-Louis Debierne, 1899",fact:"Glows pale blue in the dark from its intense radioactivity."},
+  {n:90,s:"Th",name:"Thorium",mass:232.04,c:"actinide",p:7,g:3,cfg:"[Rn] 6d² 7s²",mp:1750,bp:4788,d:11.72,en:1.3,disc:"Jöns Jacob Berzelius, 1829",fact:"Proposed as a safer alternative fuel for nuclear reactors."},
+  {n:91,s:"Pa",name:"Protactinium",mass:231.04,c:"actinide",p:7,g:3,cfg:"[Rn] 5f² 6d¹ 7s²",mp:1572,bp:4027,d:15.37,en:1.5,disc:"Kasimir Fajans, 1913",fact:"Extremely rare and one of the most expensive natural elements."},
+  {n:92,s:"U",name:"Uranium",mass:238.03,c:"actinide",p:7,g:3,cfg:"[Rn] 5f³ 6d¹ 7s²",mp:1135,bp:4131,d:18.95,en:1.38,disc:"Martin Heinrich Klaproth, 1789",fact:"Powers nuclear reactors and the first atomic bombs."},
+  {n:93,s:"Np",name:"Neptunium",mass:237,c:"actinide",p:7,g:3,cfg:"[Rn] 5f⁴ 6d¹ 7s²",mp:644,bp:3902,d:20.45,en:1.36,disc:"Edwin McMillan & Philip Abelson, 1940",fact:"The first synthetic transuranium element."},
+  {n:94,s:"Pu",name:"Plutonium",mass:244,c:"actinide",p:7,g:3,cfg:"[Rn] 5f⁶ 7s²",mp:640,bp:3228,d:19.84,en:1.28,disc:"Glenn Seaborg, 1940",fact:"Powers spacecraft like Voyager and the Curiosity rover."},
+  {n:95,s:"Am",name:"Americium",mass:243,c:"actinide",p:7,g:3,cfg:"[Rn] 5f⁷ 7s²",mp:1176,bp:2011,d:13.69,en:1.13,disc:"Glenn Seaborg, 1944",fact:"Found in most household smoke detectors."},
+  {n:96,s:"Cm",name:"Curium",mass:247,c:"actinide",p:7,g:3,cfg:"[Rn] 5f⁷ 6d¹ 7s²",mp:1345,bp:3110,d:13.51,en:1.28,disc:"Glenn Seaborg, 1944",fact:"Named in honor of Marie and Pierre Curie."},
+  {n:97,s:"Bk",name:"Berkelium",mass:247,c:"actinide",p:7,g:3,cfg:"[Rn] 5f⁹ 7s²",mp:1050,bp:2627,d:14.79,en:1.3,disc:"Glenn Seaborg, 1949",fact:"Named after Berkeley, California, where it was discovered."},
+  {n:98,s:"Cf",name:"Californium",mass:251,c:"actinide",p:7,g:3,cfg:"[Rn] 5f¹⁰ 7s²",mp:900,bp:1470,d:15.1,en:1.3,disc:"Glenn Seaborg, 1950",fact:"Used in portable neutron sources for oil well exploration."},
+  {n:99,s:"Es",name:"Einsteinium",mass:252,c:"actinide",p:7,g:3,cfg:"[Rn] 5f¹¹ 7s²",mp:860,bp:996,d:8.84,en:1.3,disc:"Albert Ghiorso, 1952",fact:"First discovered in debris from the first hydrogen bomb test."},
+  {n:100,s:"Fm",name:"Fermium",mass:257,c:"actinide",p:7,g:3,cfg:"[Rn] 5f¹² 7s²",mp:1527,bp:null,d:9.7,en:1.3,disc:"Albert Ghiorso, 1952",fact:"The heaviest element that can be formed by neutron bombardment."},
+  {n:101,s:"Md",name:"Mendelevium",mass:258,c:"actinide",p:7,g:3,cfg:"[Rn] 5f¹³ 7s²",mp:827,bp:null,d:10.3,en:1.3,disc:"Albert Ghiorso, 1955",fact:"Named after Dmitri Mendeleev, creator of the periodic table."},
+  {n:102,s:"No",name:"Nobelium",mass:259,c:"actinide",p:7,g:3,cfg:"[Rn] 5f¹⁴ 7s²",mp:827,bp:null,d:9.9,en:1.3,disc:"Joint Institute for Nuclear Research, 1966",fact:"Named after Alfred Nobel, founder of the Nobel Prize."},
+  {n:103,s:"Lr",name:"Lawrencium",mass:266,c:"actinide",p:7,g:3,cfg:"[Rn] 5f¹⁴ 7s² 7p¹",mp:1627,bp:null,d:14.4,en:1.3,disc:"Albert Ghiorso, 1961",fact:"Named after Ernest Lawrence, inventor of the cyclotron."},
+  {n:104,s:"Rf",name:"Rutherfordium",mass:267,c:"transition-metal",p:7,g:4,cfg:"[Rn] 5f¹⁴ 6d² 7s²",mp:2100,bp:5500,d:23.2,en:null,disc:"Joint Institute for Nuclear Research, 1964",fact:"Named after Ernest Rutherford, the father of nuclear physics."},
+  {n:105,s:"Db",name:"Dubnium",mass:268,c:"transition-metal",p:7,g:5,cfg:"[Rn] 5f¹⁴ 6d³ 7s²",mp:null,bp:null,d:29.3,en:null,disc:"JINR & Lawrence Berkeley Lab, 1968",fact:"Named after Dubna, the Russian city where it was studied."},
+  {n:106,s:"Sg",name:"Seaborgium",mass:269,c:"transition-metal",p:7,g:6,cfg:"[Rn] 5f¹⁴ 6d⁴ 7s²",mp:null,bp:null,d:35.0,en:null,disc:"Lawrence Berkeley Lab, 1974",fact:"Named after Glenn Seaborg, who was alive when the element was named after him."},
+  {n:107,s:"Bh",name:"Bohrium",mass:270,c:"transition-metal",p:7,g:7,cfg:"[Rn] 5f¹⁴ 6d⁵ 7s²",mp:null,bp:null,d:37.1,en:null,disc:"Gesellschaft für Schwerionenforschung, 1981",fact:"Named after Niels Bohr, pioneer of atomic theory."},
+  {n:108,s:"Hs",name:"Hassium",mass:269,c:"transition-metal",p:7,g:8,cfg:"[Rn] 5f¹⁴ 6d⁶ 7s²",mp:null,bp:null,d:40.7,en:null,disc:"Gesellschaft für Schwerionenforschung, 1984",fact:"Named after the German state of Hesse."},
+  {n:109,s:"Mt",name:"Meitnerium",mass:278,c:"transition-metal",p:7,g:9,cfg:"[Rn] 5f¹⁴ 6d⁷ 7s²",mp:null,bp:null,d:37.4,en:null,disc:"Gesellschaft für Schwerionenforschung, 1982",fact:"Named after Lise Meitner, co-discoverer of nuclear fission."},
+  {n:110,s:"Ds",name:"Darmstadtium",mass:281,c:"transition-metal",p:7,g:10,cfg:"[Rn] 5f¹⁴ 6d⁸ 7s²",mp:null,bp:null,d:34.8,en:null,disc:"Gesellschaft für Schwerionenforschung, 1994",fact:"Named after Darmstadt, Germany, where it was first synthesized."},
+  {n:111,s:"Rg",name:"Roentgenium",mass:282,c:"transition-metal",p:7,g:11,cfg:"[Rn] 5f¹⁴ 6d⁹ 7s²",mp:null,bp:null,d:28.7,en:null,disc:"Gesellschaft für Schwerionenforschung, 1994",fact:"Named after Wilhelm Röntgen, discoverer of X-rays."},
+  {n:112,s:"Cn",name:"Copernicium",mass:285,c:"transition-metal",p:7,g:12,cfg:"[Rn] 5f¹⁴ 6d¹⁰ 7s²",mp:null,bp:null,d:23.7,en:null,disc:"Gesellschaft für Schwerionenforschung, 1996",fact:"Named after astronomer Nicolaus Copernicus."},
+  {n:113,s:"Nh",name:"Nihonium",mass:286,c:"post-transition",p:7,g:13,cfg:"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹",mp:430,bp:1130,d:16,en:null,disc:"RIKEN, 2004",fact:"The first element discovered in an Asian country (Japan)."},
+  {n:114,s:"Fl",name:"Flerovium",mass:289,c:"post-transition",p:7,g:14,cfg:"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²",mp:null,bp:null,d:14,en:null,disc:"JINR & Lawrence Livermore, 1998",fact:"Named after physicist Georgy Flyorov."},
+  {n:115,s:"Mc",name:"Moscovium",mass:290,c:"post-transition",p:7,g:15,cfg:"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³",mp:670,bp:1400,d:13.5,en:null,disc:"JINR & Lawrence Livermore, 2003",fact:"Named after Moscow Oblast, Russia."},
+  {n:116,s:"Lv",name:"Livermorium",mass:293,c:"post-transition",p:7,g:16,cfg:"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴",mp:709,bp:1085,d:12.9,en:null,disc:"JINR & Lawrence Livermore, 2000",fact:"Named after Lawrence Livermore National Laboratory."},
+  {n:117,s:"Ts",name:"Tennessine",mass:294,c:"halogen",p:7,g:17,cfg:"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵",mp:723,bp:883,d:7.2,en:null,disc:"JINR, ORNL & Vanderbilt, 2010",fact:"Named after the U.S. state of Tennessee."},
+  {n:118,s:"Og",name:"Oganesson",mass:294,c:"noble-gas",p:7,g:18,cfg:"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶",mp:null,bp:null,d:7,en:null,disc:"JINR & Lawrence Livermore, 2002",fact:"Named after Yuri Oganessian, one of the few elements named after a living person."}
+];
+
+const categoryMap = {
+  "alkali-metal":     { name: "Alkali Metals",         color: "var(--c-alkali)" },
+  "alkaline-earth":   { name: "Alkaline Earth Metals", color: "var(--c-alkaline)" },
+  "transition-metal": { name: "Transition Metals",     color: "var(--c-transition)" },
+  "post-transition":  { name: "Post-transition",       color: "var(--c-post)" },
+  "metalloid":        { name: "Metalloids",            color: "var(--c-metalloid)" },
+  "nonmetal":         { name: "Reactive Nonmetals",    color: "var(--c-nonmetal)" },
+  "halogen":          { name: "Halogens",              color: "var(--c-halogen)" },
+  "noble-gas":        { name: "Noble Gases",           color: "var(--c-noble)" },
+  "lanthanide":       { name: "Lanthanides",           color: "var(--c-lanthanide)" },
+  "actinide":         { name: "Actinides",             color: "var(--c-actinide)" }
+};
+
+const ptable = document.getElementById("ptable");
+const search = document.getElementById("search");
+const filtersEl = document.getElementById("filters");
+const detailInner = document.getElementById("detail-inner");
+const legendEl = document.getElementById("legend");
+
+let activeFilter = "all";
+let selectedNum = 22; // Default: Titanium (since user just learned about it)
+
+function getPosition(el) {
+  if (el.c === "lanthanide") return { row: 9, col: el.n - 57 + 3 };
+  if (el.c === "actinide")   return { row: 10, col: el.n - 89 + 3 };
+  return { row: el.p, col: el.g };
+}
+
+function buildTable() {
+  ptable.innerHTML = "";
+  const q = search.value.trim().toLowerCase();
+
+  // Lanthanide series placeholder
+  const ph1 = document.createElement("div");
+  ph1.className = "placeholder-cell";
+  ph1.style.cssText = "grid-column: 3; grid-row: 6;";
+  ph1.textContent = "57–71";
+  ptable.appendChild(ph1);
+
+  // Actinide series placeholder
+  const ph2 = document.createElement("div");
+  ph2.className = "placeholder-cell";
+  ph2.style.cssText = "grid-column: 3; grid-row: 7;";
+  ph2.textContent = "89–103";
+  ptable.appendChild(ph2);
+
+  // Gap row
+  const gap = document.createElement("div");
+  gap.className = "lanthanide-gap";
+  gap.style.gridRow = "8";
+  ptable.appendChild(gap);
+
+  elements.forEach(el => {
+    const pos = getPosition(el);
+    const cat = categoryMap[el.c];
+    const cell = document.createElement("button");
+    cell.className = "cell";
+
+    const matchesFilter = activeFilter === "all" || el.c === activeFilter;
+    const matchesSearch = !q ||
+      el.name.toLowerCase().includes(q) ||
+      el.s.toLowerCase().includes(q) ||
+      String(el.n) === q;
+    const dim = !matchesFilter || !matchesSearch;
+    if (dim) cell.classList.add("dim");
+    if (selectedNum === el.n) cell.classList.add("selected");
+
+    cell.style.gridColumn = pos.col;
+    cell.style.gridRow = pos.row;
+    cell.style.setProperty("--cat-color", cat.color);
+
+    cell.innerHTML = `
+      <div class="cell-num">${el.n}</div>
+      <div class="cell-symbol">${el.s}</div>
+      <div class="cell-name">${el.name}</div>
+    `;
+    cell.title = `${el.name} (${el.s})`;
+    cell.addEventListener("click", () => selectElement(el.n));
+    ptable.appendChild(cell);
+  });
+}
+
+function fmt(v, unit) {
+  return (v === null || v === undefined) ? "—" : `${v}${unit || ""}`;
+}
+
+function selectElement(num) {
+  selectedNum = num;
+  const el = elements.find(e => e.n === num);
+  const cat = categoryMap[el.c];
+
+  detailInner.innerHTML = `
+    <div class="detail-card" style="--cat-color: ${cat.color};">
+      <div class="detail-num-mass">
+        <span class="detail-num">№ ${el.n}</span>
+        <span class="detail-mass">${el.mass} u</span>
+      </div>
+      <div>
+        <div class="detail-symbol">${el.s}</div>
+        <div class="detail-card-name">${el.name}</div>
+      </div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--ink-muted); text-align: center;">
+        ${el.cfg}
+      </div>
+    </div>
+    <div class="detail-content" style="--cat-color: ${cat.color};">
+      <span class="detail-category" style="color: ${cat.color}; border-color: ${cat.color};">${cat.name}</span>
+      <h3>${el.name}</h3>
+      <p class="detail-fact" style="border-color: ${cat.color};">${el.fact}</p>
+      <div class="detail-grid">
+        <div>
+          <div class="detail-item-label">Melting Point</div>
+          <div class="detail-item-value">${fmt(el.mp, " °C")}</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Boiling Point</div>
+          <div class="detail-item-value">${fmt(el.bp, " °C")}</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Density</div>
+          <div class="detail-item-value">${fmt(el.d, " g/cm³")}</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Electronegativity</div>
+          <div class="detail-item-value">${fmt(el.en)}</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Period &middot; Group</div>
+          <div class="detail-item-value">${el.p} · ${el.g}</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Discovery</div>
+          <div class="detail-item-value serif">${el.disc}</div>
+        </div>
+      </div>
+    </div>
+  `;
+  buildTable();
+}
+
+function buildLegend() {
+  legendEl.innerHTML = "";
+  Object.entries(categoryMap).forEach(([key, cat]) => {
+    const count = elements.filter(e => e.c === key).length;
+    const div = document.createElement("div");
+    div.className = "legend-item";
+    div.style.setProperty("--cat-color", cat.color);
+    div.innerHTML = `
+      <div class="legend-name">${cat.name}</div>
+      <div class="legend-count">${count} elements</div>
+    `;
+    div.style.cursor = "pointer";
+    div.addEventListener("click", () => {
+      activeFilter = key;
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === key);
+      });
+      buildTable();
+      document.getElementById("table").scrollIntoView({ behavior: "smooth" });
+    });
+    legendEl.appendChild(div);
+  });
+}
+
+filtersEl.addEventListener("click", e => {
+  const btn = e.target.closest(".filter-btn");
+  if (!btn) return;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  activeFilter = btn.dataset.cat;
+  buildTable();
+});
+
+search.addEventListener("input", buildTable);
+
+buildTable();
+selectElement(selectedNum);
+buildLegend();
+</script>
+</body>
+</html>
